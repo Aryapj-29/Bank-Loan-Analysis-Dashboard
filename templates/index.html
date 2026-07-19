@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive loan approval, borrower quality, and default-risk analytics.">
+  <title>Bank Loan Analysis Dashboard</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+<main>
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Portfolio analytics · <span id="dataset-count">{{ initial.dataset_count }}</span> records</p>
+      <h1>Bank Loan Analysis Dashboard</h1>
+      <p>Upload an Excel workbook and instantly explore approval performance, borrower quality and default risk.</p>
+    </div>
+    <a class="download" href="/downloads/Bank_Loan_Analysis_Dashboard.xlsx" download>Download sample workbook <span>↓</span></a>
+  </section>
+
+  <section class="upload-panel" aria-label="Excel data upload">
+    <div class="upload-copy">
+      <span>Current data source</span>
+      <strong id="source-name">Built-in synthetic dataset</strong>
+      <p id="upload-message">Upload your own Excel file to replace the sample data.</p>
+      <p id="upload-error" class="upload-error" role="alert" hidden></p>
+    </div>
+    <div class="upload-actions">
+      <label class="upload-button">Upload Excel or CSV<input id="excel-upload" data-testid="excel-upload" type="file" accept=".xlsx,.xls,.csv"></label>
+      <button id="restore-sample" type="button" hidden>Use sample data</button>
+    </div>
+    <div class="upload-help">
+      <b>Flexible columns</b>
+      <span>Headers may use spaces or underscores. The dashboard recognises Loan ID, Application Date, Status, Loan Amount, Income, Credit Score, Purpose, Employment, Gender, Area, DTI and Default fields. Missing categories are derived automatically.</span>
+    </div>
+  </section>
+
+  <section class="sample-datasets" aria-label="Synthetic sample datasets">
+    <div><span>Test different portfolio profiles</span><strong>Download a synthetic dataset, then upload it above</strong></div>
+    <nav>
+      <a href="/downloads/sample-datasets/Prime_Retail_Loans.xlsx" download><b>Prime</b><small>1,000 rows · high approval</small></a>
+      <a href="/downloads/sample-datasets/Balanced_Loan_Portfolio.xlsx" download><b>Balanced</b><small>1,000 rows · mixed portfolio</small></a>
+      <a href="/downloads/sample-datasets/Higher_Risk_Loans.xlsx" download><b>Higher risk</b><small>1,000 rows · low approval</small></a>
+    </nav>
+  </section>
+
+  <section class="filter-panel">
+    <div class="filter-heading"><div><span>Reporting controls</span><strong id="matching-count"></strong></div><button id="reset-filters" type="button">Reset filters</button></div>
+    <div class="filters">
+      <label>Status<select data-filter="status" data-testid="filter-status" aria-label="Status"></select></label>
+      <label>Purpose<select data-filter="purpose" data-testid="filter-purpose" aria-label="Purpose"></select></label>
+      <label>Gender<select data-filter="gender" data-testid="filter-gender" aria-label="Gender"></select></label>
+      <label>Employment<select data-filter="employment" data-testid="filter-employment" aria-label="Employment"></select></label>
+      <label>Credit band<select data-filter="credit_category" data-testid="filter-creditCategory" aria-label="Credit band"></select></label>
+      <label>Income band<select data-filter="income_category" data-testid="filter-incomeCategory" aria-label="Income band"></select></label>
+      <label>Area<select data-filter="area" data-testid="filter-area" aria-label="Area"></select></label>
+      <label>Default<select data-filter="default_status" data-testid="filter-defaultStatus" aria-label="Default"></select></label>
+      <label>Year<select data-filter="year" data-testid="filter-year" aria-label="Year"></select></label>
+      <label>Month<select data-filter="month" data-testid="filter-month" aria-label="Month"></select></label>
+    </div>
+  </section>
+
+  <section id="kpi-grid" class="kpi-grid" aria-live="polite"></section>
+  <section class="section-head"><div><span>Portfolio performance</span><h2>Applications, approvals and risk</h2></div><p>Every view responds instantly to the reporting controls above.</p></section>
+
+  <section class="chart-grid">
+    <article class="chart-card"><header><h3>Approved vs rejected</h3><span>Application mix</span></header><div id="chart-status"></div></article>
+    <article class="chart-card"><header><h3>Loan amount by status</h3><span>Requested amount</span></header><div id="chart-status-amount"></div></article>
+    <article class="chart-card"><header><h3>Applications by purpose</h3><span>Demand profile</span></header><div id="chart-purpose"></div></article>
+    <article class="chart-card"><header><h3>Approval rate by credit band</h3><span>Underwriting quality</span></header><div id="chart-credit-approval"></div></article>
+    <article class="chart-card"><header><h3>Approved amount by income band</h3><span>Funded amount</span></header><div id="chart-income-amount"></div></article>
+    <article class="chart-card"><header><h3>Default rate by credit band</h3><span>Approved loans only</span></header><div id="chart-credit-default"></div></article>
+    <article class="chart-card"><header><h3>Average loan by employment</h3><span>Requested ticket size</span></header><div id="chart-employment-amount"></div></article>
+    <article class="chart-card"><header><h3>Monthly application trend</h3><span>Jan 2023 – Dec 2025</span></header><canvas id="chart-months" class="line-chart" aria-label="Monthly applications trend"></canvas></article>
+    <article class="chart-card"><header><h3>Approval by gender</h3><span>Approved vs rejected</span></header><div id="chart-gender"></div></article>
+    <article class="chart-card"><header><h3>Default rate by purpose</h3><span>Approved loans only</span></header><div id="chart-purpose-default"></div></article>
+    <article class="chart-card"><header><h3>Loan amount distribution</h3><span>Application count</span></header><div id="chart-loan-distribution"></div></article>
+    <article class="chart-card"><header><h3>Debt-to-income vs status</h3><span>Average borrower DTI</span></header><div id="chart-dti"></div></article>
+  </section>
+
+  <section class="insights">
+    <div class="insight-intro"><span>Key insights</span><h2>What stands out</h2><p>Automatically recalculated from the current filter selection.</p></div>
+    <div id="insight-list" class="insight-list"></div>
+  </section>
+
+  <section class="records">
+    <div class="records-head"><div><span>Record preview</span><h2>Filtered applications</h2></div><p id="record-count"></p></div>
+    <div class="table-wrap"><table><thead><tr><th>Loan ID</th><th>Date</th><th>Purpose</th><th>Employment</th><th>Income</th><th>Credit</th><th>Amount</th><th>Status</th><th>Default</th></tr></thead><tbody id="record-body"></tbody></table></div>
+  </section>
+
+  <footer><strong>Bank Loan Analysis Dashboard</strong><span>All records are synthetic and intended for learning and portfolio use.</span></footer>
+</main>
+<script>window.INITIAL_ANALYSIS = {{ initial|tojson }};</script>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>
